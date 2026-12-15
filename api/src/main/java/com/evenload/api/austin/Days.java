@@ -41,15 +41,10 @@ public class Days {
         this.clock = clock;
     }
 
-    /** "today" becomes today's date in Austin, so an approved event stays with its own day after midnight. */
-    public String idOf(String asked) {
-        return asked.equals("today") ? today().toString() : asked;
-    }
-
     public GridDay find(String asked) {
         if (asked.equals(demo.id())) return demo;
-        LocalDate date = parse(idOf(asked));
         LocalDate today = today();
+        LocalDate date = asked.equals("today") ? today : parse(asked);
         if (date.equals(today)) return forecast(today);
 
         LocalDate last = today.minusDays(PAST_AFTER_DAYS);

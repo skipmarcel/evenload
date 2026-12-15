@@ -6,7 +6,6 @@ import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -20,7 +19,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -28,7 +26,6 @@ import org.springframework.test.web.servlet.ResultActions;
 /** The whole app, from the web address down, without opening a real port. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)   // approved events live in memory, so start clean
 class ApiTest {
 
     private static final String ALL_GROUPS = "[\"pumps\",\"ev\",\"water\",\"ac\"]";
@@ -52,14 +49,12 @@ class ApiTest {
     }
 
     @Test
-    @DisplayName("a preview says whether a plan works, and changes nothing")
+    @DisplayName("a preview says whether a plan works")
     void preview() throws Exception {
         send("/api/plans/preview", plan(ALL_GROUPS, 990, 1185, 60))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.load", hasSize(288)))
                 .andExpect(jsonPath("$.underLimit").value(true));
-
-        mvc.perform(get("/api/events")).andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test
@@ -71,14 +66,12 @@ class ApiTest {
     }
 
     @Test
-    @DisplayName("approving a plan records the event")
+    @DisplayName("approving a plan returns the event")
     void approve() throws Exception {
         send("/api/events", plan(ALL_GROUPS, 990, 1185, 60))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.day").value("demo"))
                 .andExpect(jsonPath("$.status").value("APPROVED"));
-
-        mvc.perform(get("/api/events")).andExpect(jsonPath("$", hasSize(1)));
     }
 
     @Test
@@ -88,15 +81,6 @@ class ApiTest {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.detail", containsString("over the limit")));
 
-        mvc.perform(get("/api/events")).andExpect(jsonPath("$", hasSize(0)));
-    }
-
-    @Test
-    @DisplayName("only one event a day: a second approval is refused")
-    void refusesSecondEvent() throws Exception {
-        send("/api/events", plan(ALL_GROUPS, 990, 1185, 60)).andExpect(status().isCreated());
-
-        send("/api/events", plan(ALL_GROUPS, 990, 1185, 90)).andExpect(status().isConflict());
     }
 
     @Test
@@ -112,7 +96,7 @@ class ApiTest {
     }
 
     @Test
-    @DisplayName("an Austin day comes with its weather, and has its own event")
+    @DisplayName("an Austin day comes with its weather, and an approved event remembers it")
     void austinDay() throws Exception {
         double[] hot = new double[288];
         Arrays.fill(hot, 90);
@@ -124,13 +108,9 @@ class ApiTest {
                 .andExpect(jsonPath("$.weather.highF").value(90.0))
                 .andExpect(jsonPath("$.weather.live").value(false));
 
-        send("/api/events?day=2023-08-17", plan(ALL_GROUPS, 990, 1185, 60)).andExpect(status().isCreated());
-        mvc.perform(get("/api/events")).andExpect(jsonPath("$", hasSize(0)));
-        send("/api/events", plan(ALL_GROUPS, 990, 1185, 60)).andExpect(status().isCreated());
-
-        mvc.perform(delete("/api/events?day=2023-08-17")).andExpect(status().isNoContent());
-        mvc.perform(get("/api/events?day=2023-08-17")).andExpect(jsonPath("$", hasSize(0)));
-        mvc.perform(get("/api/events")).andExpect(jsonPath("$", hasSize(1)));
+        send("/api/events?day=2023-08-17", plan(ALL_GROUPS, 990, 1185, 60))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.day").value("2023-08-17"));
     }
 
     @Test

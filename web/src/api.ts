@@ -21,7 +21,7 @@ export type Outcome = {
   underLimit: boolean;
 };
 
-export type GridEvent = { id: number; day: string; plan: Plan; outcome: Outcome; status: 'APPROVED'; approvedAt: string };
+export type GridEvent = { day: string; plan: Plan; outcome: Outcome; status: 'APPROVED'; approvedAt: string };
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, { ...options, headers: { 'Content-Type': 'application/json' } });
@@ -30,13 +30,11 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     const problem = await response.json().catch(() => null);
     throw new Error(problem?.detail ?? "Evenload's server isn't answering. Check that it's running, then try again.");
   }
-  return response.status === 204 ? (undefined as T) : response.json();
+  return response.json();
 }
 
 export const getDay = (day: string) => request<Day>(`/day?day=${day}`);
-export const getEvents = (day: string) => request<GridEvent[]>(`/events?day=${day}`);
 export const previewPlan = (day: string, plan: Plan, signal: AbortSignal) =>
   request<Outcome>(`/plans/preview?day=${day}`, { method: 'POST', body: JSON.stringify(plan), signal });
 export const approvePlan = (day: string, plan: Plan) =>
   request<GridEvent>(`/events?day=${day}`, { method: 'POST', body: JSON.stringify(plan) });
-export const resetEvents = (day: string) => request<void>(`/events?day=${day}`, { method: 'DELETE' });

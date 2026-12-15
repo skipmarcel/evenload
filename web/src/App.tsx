@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { getDay, getEvents, type Day, type GridEvent } from './api';
+import { getDay, type Day } from './api';
 import Planner from './Planner';
+import { savedEvent } from './saved';
 import { austinDate } from './time';
 
 const HOTTEST = '2023-08-17';   // Austin's highest temperature from 2021 to 2025
@@ -13,25 +14,22 @@ const CHOICES: [Choice, string][] = [['demo', 'Demo day'], ['today', 'Austin tod
 export default function App() {
   const [choice, setChoice] = useState<Choice>('demo');
   const [date, setDate] = useState(HOTTEST);
-  const [loaded, setLoaded] = useState<{ day: Day; event: GridEvent | null } | null>(null);
+  const [day, setDay] = useState<Day | null>(null);
   const [problem, setProblem] = useState('');
   const asked = choice === 'past' ? date : choice;
 
-  // Every choice loads a day, plus its event if one was already approved. A newer choice ignores the older answer.
+  // Every choice loads a day. A newer choice ignores the older answer.
   useEffect(() => {
     let current = true;
-    setLoaded(null);
+    setDay(null);
     setProblem('');
     getDay(asked)
-      .then(async (day) => {
-        const events = await getEvents(day.id);
-        if (current) setLoaded({ day, event: events[0] ?? null });
-      })
+      .then((answer) => { if (current) setDay(answer); })
       .catch((e: Error) => { if (current) setProblem(e.message); });
     return () => { current = false; };
   }, [asked]);
 
-  const weather = loaded?.day.weather;
+  const weather = day?.weather;
 
   return (
     <main className="page">
@@ -62,8 +60,8 @@ export default function App() {
         )}
       </div>
 
-      {loaded
-        ? <Planner key={loaded.day.id} day={loaded.day} approved={loaded.event} />
+      {day
+        ? <Planner key={day.id} day={day} approved={savedEvent(day.id)} />
         : <p className="loading" role="status">{problem || 'Loading the forecast…'}</p>}
     </main>
   );

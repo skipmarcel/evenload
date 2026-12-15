@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { approvePlan, previewPlan, resetEvents, type Day, type GridEvent, type Outcome, type Plan } from './api';
+import { approvePlan, previewPlan, type Day, type GridEvent, type Outcome, type Plan } from './api';
 import LoadChart from './LoadChart';
+import { forgetEvent, saveEvent } from './saved';
 import { clock, longDate, phaseAt, type Phase } from './time';
 
 const PHASES: Record<Phase, string> = {
@@ -64,16 +65,22 @@ export default function Planner({ day, approved }: Props) {
 
   async function approve() {
     setBusy(true);
-    try { setEvent(await approvePlan(day.id, plan)); setProblem(''); }
+    try {
+      const approval = await approvePlan(day.id, plan);
+      saveEvent(approval);
+      setEvent(approval);
+      setProblem('');
+    }
     catch (e) { setProblem((e as Error).message); }
     setBusy(false);
   }
 
-  async function planAgain() {
-    setBusy(true);
-    try { await resetEvents(day.id); setEvent(null); setPlaying(false); setPlayhead(null); setProblem(''); }
-    catch (e) { setProblem((e as Error).message); }
-    setBusy(false);
+  function planAgain() {
+    forgetEvent(day.id);
+    setEvent(null);
+    setPlaying(false);
+    setPlayhead(null);
+    setProblem('');
   }
 
   function play() {

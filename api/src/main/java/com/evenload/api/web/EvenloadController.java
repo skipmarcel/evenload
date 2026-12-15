@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -77,21 +76,10 @@ public class EvenloadController {
         return service.preview(days.find(day), request.toPlan());
     }
 
-    @GetMapping("/events")
-    public List<EventService.Event> events(@RequestParam(defaultValue = "demo") String day) {
-        return service.events(days.idOf(day));
-    }
-
     @PostMapping("/events")
     @ResponseStatus(HttpStatus.CREATED)
     public EventService.Event approve(@RequestParam(defaultValue = "demo") String day, @Valid @RequestBody PlanRequest request) {
         return service.approve(days.find(day), request.toPlan());
-    }
-
-    @DeleteMapping("/events")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void reset(@RequestParam(defaultValue = "demo") String day) {
-        service.reset(days.idOf(day));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -107,10 +95,5 @@ public class EvenloadController {
     @ExceptionHandler(EventService.UnsafePlanException.class)
     ProblemDetail unsafe(EventService.UnsafePlanException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
-    }
-
-    @ExceptionHandler(EventService.AlreadyApprovedException.class)
-    ProblemDetail conflict(EventService.AlreadyApprovedException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 }

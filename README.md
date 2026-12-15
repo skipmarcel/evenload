@@ -1,5 +1,7 @@
 # Evenload
 
+**[Try it live](https://evenload.vercel.app)**
+
 On a hot evening, a city's electricity use can climb past what its grid can safely supply. Evenload plans a way through: it turns some devices down during the peak, then brings them back in groups.
 
 Bringing them back is the hard part. Air conditioners and water heaters catch up when they switch on again, so returning everything at once can cause a new peak that's higher than the one you avoided. On the demo day:
@@ -28,6 +30,14 @@ You need Java 21 and Node 22 or newer. On a Mac:
 
 Then open http://localhost:5180. Press Ctrl+C to stop.
 
+## Deploy it
+
+The `Dockerfile` packs the screen and the API into one container, which runs on Vercel:
+
+```
+vercel deploy --prod
+```
+
 ## Test it
 
 ```
@@ -48,9 +58,7 @@ Each address takes `?day=demo`, `?day=today` or a past date such as `?day=2023-0
 |---|---|
 | `GET /api/day` | Forecast, limit, device groups and the suggested plan |
 | `POST /api/plans/preview` | Shows what a plan would do, and changes nothing |
-| `POST /api/events` | Approves a plan. 422 if it goes over the limit, 409 if that day already has an event |
-| `GET /api/events` | The day's approved event, if any |
-| `DELETE /api/events` | Clears the day's event, so it can be planned again |
+| `POST /api/events` | Approves a plan. 422 if it goes over the limit |
 
 ## Where to start reading
 
@@ -65,6 +73,6 @@ Each address takes `?day=demo`, `?day=today` or a past date such as `?day=2023-0
 
 - Demand on Austin days is an estimate from temperature, not Austin Energy's real load. Weekends and holidays count like any other day.
 - Heating adds to demand in cold weather, but there are no heating devices to turn down, so freezes aren't really covered.
-- Events are kept in memory, so restarting the API clears them.
+- The API stores nothing. An approved event is kept in the visitor's own browser, so everyone has their own.
 - There's no sign-in, and no real devices are contacted.
 - The share of devices taking part is a fixed estimate for each group.
