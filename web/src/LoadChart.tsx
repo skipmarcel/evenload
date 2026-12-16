@@ -6,7 +6,9 @@ type Props = { day: Day; load: number[] | null; plan: Plan; playhead: number | n
 
 const PAD = { top: 30, right: 12, bottom: 28, left: 44 };
 
-/** Demand through the day: the forecast, the same day with the event, and the limit. */
+const STRIP = { height: 130, top: 34, bottom: 8 };   // the temperature, under the demand
+
+/** Demand through the day: the forecast, the same day with the event, and the limit. Austin days show the temperature below. */
 export default function LoadChart({ day, load, plan, playhead }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(900);
@@ -28,7 +30,15 @@ export default function LoadChart({ day, load, plan, playhead }: Props) {
 
   const x = (minute: number) => PAD.left + (minute / 1440) * (width - PAD.left - PAD.right);
   const y = (mw: number) => height - PAD.bottom - ((mw - low) / (high - low)) * (height - PAD.top - PAD.bottom);
-  const line = (values: number[]) => values.map((mw, i) => `${i ? 'L' : 'M'}${x(i * stepMinutes).toFixed(1)} ${y(mw).toFixed(1)}`).join('');
+  const line = (values: number[], scale = y) => values.map((v, i) => `${i ? 'L' : 'M'}${x(i * stepMinutes).toFixed(1)} ${scale(v).toFixed(1)}`).join('');
+
+  // The temperature has its own strip and scale, because degrees and megawatts can't share one.
+  const temperatures = day.weather?.temperatures ?? null;
+  const fullHeight = height + (temperatures ? STRIP.height : 0);
+  const coolest = temperatures ? Math.floor(Math.min(...temperatures) / 10) * 10 : 0;
+  const warmest = temperatures ? Math.max(coolest + 10, Math.ceil(Math.max(...temperatures) / 10) * 10) : 0;
+  const yTemp = (degrees: number) =>
+    fullHeight - STRIP.bottom - ((degrees - coolest) / (warmest - coolest)) * (STRIP.height - STRIP.top - STRIP.bottom);
 
   const rows = [];
   for (let mw = low; mw <= high; mw += 100) rows.push(mw);
@@ -64,9 +74,9 @@ export default function LoadChart({ day, load, plan, playhead }: Props) {
       </figcaption>
 
       <div ref={box} className="chart__box">
-        <svg width={width} height={height} tabIndex={0} role="img" onPointerMove={point} onPointerDown={point}
+        <svg width={width} height={fullHeight} tabIndex={0} role="img" onPointerMove={point} onPointerDown={point}
           onPointerLeave={() => setHover(null)} onBlur={() => setHover(null)} onKeyDown={keys}
-          aria-label="Total electricity demand through the day, in megawatts. Use the left and right arrow keys to read values, or open the table below.">
+          aria-label={`Total electricity demand through the day, in megawatts${temperatures ? ', with the temperature in Austin below' : ''}. Use the left and right arrow keys to read values, or open the table below.`}>
           {plan.groupIds.length > 0 && <>
           <rect className="window" x={x(plan.startMinute)} width={Math.max(0, x(plan.endMinute) - x(plan.startMinute))}
             y={PAD.top} height={height - PAD.top - PAD.bottom} />
@@ -91,9 +101,26 @@ export default function LoadChart({ day, load, plan, playhead }: Props) {
           <path className="line line--forecast" d={line(forecast)} />
           {load && <path className="line line--event" d={line(load)} />}
 
+          {temperatures && (
+            <g>
+              <text className="strip" x={0} y={height + STRIP.top - 16}>Temperature in Austin (°F)</text>
+              {[warmest, coolest].map((degrees) => (
+                <g key={degrees}>
+                  <line className="grid" x1={PAD.left} x2={width - PAD.right} y1={yTemp(degrees)} y2={yTemp(degrees)} />
+                  <text className="tick" x={PAD.left - 8} y={yTemp(degrees) + 4} textAnchor="end">{degrees}°</text>
+                </g>
+              ))}
+              <path className="line line--temperature" d={line(temperatures, yTemp)} />
+            </g>
+          )}
+
           {marked !== null && (
             <g>
               <line className="crosshair" x1={markedX} x2={markedX} y1={PAD.top} y2={height - PAD.bottom} />
+              {temperatures && <>
+                <line className="crosshair" x1={markedX} x2={markedX} y1={yTemp(warmest)} y2={yTemp(coolest)} />
+                <circle className="dot dot--temperature" cx={markedX} cy={yTemp(temperatures[marked])} r={5} />
+              </>}
               <circle className="dot dot--forecast" cx={markedX} cy={y(forecast[marked])} r={5} />
               {load && <circle className="dot dot--event" cx={markedX} cy={y(load[marked])} r={5} />}
             </g>
@@ -101,10 +128,13 @@ export default function LoadChart({ day, load, plan, playhead }: Props) {
         </svg>
 
         {marked !== null && (
-          <div className="tip" style={markedX > width / 2 ? { right: width - markedX + 12 } : { left: markedX + 12 }}>
+          <div className="tip" style={{
+            bottom: fullHeight - height + 44, ...(markedX > width / 2 ? { right: width - markedX + 12 } : { left: markedX + 12 }),
+          }}>
             <b>{clock(marked * stepMinutes)}</b>
             <span><i className="key key--forecast" />{forecast[marked].toFixed(0)} MW without an event</span>
             {load && <span><i className="key key--event" />{load[marked].toFixed(0)} MW with this event</span>}
+            {temperatures && <span><i className="key key--temperature" />{temperatures[marked].toFixed(0)}°F in Austin</span>}
           </div>
         )}
       </div>
@@ -113,10 +143,10 @@ export default function LoadChart({ day, load, plan, playhead }: Props) {
         <summary>Show the numbers as a table</summary>
         <div className="table__scroll">
           <table>
-            <thead><tr><th>Time</th><th>Without an event (MW)</th><th>With this event (MW)</th></tr></thead>
+            <thead><tr><th>Time</th><th>Without an event (MW)</th><th>With this event (MW)</th>{temperatures && <th>Austin (°F)</th>}</tr></thead>
             <tbody>
               {forecast.map((mw, i) => i % 6 === 0 && (
-                <tr key={i}><th>{clock(i * stepMinutes)}</th><td>{mw.toFixed(1)}</td><td>{load ? load[i].toFixed(1) : ''}</td></tr>
+                <tr key={i}><th>{clock(i * stepMinutes)}</th><td>{mw.toFixed(1)}</td><td>{load ? load[i].toFixed(1) : ''}</td>{temperatures && <td>{temperatures[i].toFixed(0)}</td>}</tr>
               ))}
             </tbody>
           </table>

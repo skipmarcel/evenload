@@ -29,7 +29,7 @@ public class DemandModel {
     public AustinDay day(LocalDate date, boolean live, double[] temperatures) {
         double high = Arrays.stream(temperatures).max().orElseThrow();
         double low = Arrays.stream(temperatures).min().orElseThrow();
-        return new AustinDay(date, live, high, low, utility.limitMw(), groups(high), demand(temperatures));
+        return new AustinDay(date, live, high, low, temperatures, utility.limitMw(), groups(high), demand(temperatures));
     }
 
     /** The same habits every day (a base, a morning bump, an evening peak), plus whatever the weather adds. */

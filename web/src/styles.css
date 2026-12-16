@@ -1,7 +1,7 @@
 :root {
   --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --soft: #666666;
   --grid: #e7e7e7; --axis: #c2c2c2; --window: rgb(25 25 25 / .06);
-  --event: #257de0; --forecast: #f47230; --good: #0aac23; --bad: #dc3c3d;
+  --event: #257de0; --forecast: #f47230; --temperature: #8554d1; --good: #0aac23; --bad: #dc3c3d;
   color-scheme: light dark;
   font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--page);
 }
@@ -9,7 +9,7 @@
   :root {
     --page: #0b0b0b; --surface: #191919; --ink: #efefef; --soft: #9c9c9c;
     --grid: #303030; --axis: #474747; --window: rgb(255 255 255 / .07);
-    --event: #338ced; --forecast: #e76624;
+    --event: #338ced; --forecast: #e76624; --temperature: #a583ea;
   }
 }
 * { box-sizing: border-box; }
@@ -42,23 +42,27 @@ input[type='date'] { min-height: 44px; padding: 0 12px; border-radius: 8px; bord
 .key { display: inline-block; width: 16px; height: 0; border-top: 2px solid; margin-right: 8px; vertical-align: middle; }
 .key--forecast { border-color: var(--forecast); }
 .key--event { border-color: var(--event); }
+.key--temperature { border-color: var(--temperature); }
 .key--limit { border-color: var(--soft); border-top-style: dashed; }
 .chart__box { position: relative; }
 .chart svg { display: block; touch-action: pan-y; }
 .grid { stroke: var(--grid); }
 .axis { stroke: var(--axis); }
 .tick { fill: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.strip { fill: var(--ink); font-size: 14px; }
 .limit { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .line { fill: none; stroke-width: 2; stroke-linejoin: round; }
 .line--forecast { stroke: var(--forecast); }
 .line--event { stroke: var(--event); }
+.line--temperature { stroke: var(--temperature); }
 .window { fill: var(--window); }
 .window--return { opacity: .5; }
 .crosshair { stroke: var(--axis); }
 .dot { stroke: var(--surface); stroke-width: 2; }
 .dot--forecast { fill: var(--forecast); }
 .dot--event { fill: var(--event); }
-.tip { position: absolute; bottom: 44px; display: grid; gap: 2px; padding: 8px 12px; border-radius: 8px; background: var(--surface);
+.dot--temperature { fill: var(--temperature); }
+.tip { position: absolute; display: grid; gap: 2px; padding: 8px 12px; border-radius: 8px; background: var(--surface);
   border: 1px solid var(--grid); font-size: 13px; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 .table { margin-top: 12px; font-size: 14px; }
 .table summary { cursor: pointer; color: var(--soft); }

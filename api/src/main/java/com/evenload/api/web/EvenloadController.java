@@ -39,8 +39,8 @@ public class EvenloadController {
         }
     }
 
-    /** live is true for today's forecast. */
-    public record WeatherView(double highF, double lowF, boolean live) {}
+    /** live is true for today's forecast. There's a temperature for every value in the demand forecast. */
+    public record WeatherView(double highF, double lowF, boolean live, double[] temperatures) {}
 
     /** recommended is null when the day doesn't need an event, or no event is enough. weather is null on the demo day. */
     public record DayView(String id, WeatherView weather, int stepMinutes, double limitMw, double[] forecast,
@@ -66,7 +66,7 @@ public class EvenloadController {
     @GetMapping("/day")
     public DayView day(@RequestParam(defaultValue = "demo") String day) {
         GridDay found = days.find(day);
-        WeatherView weather = found instanceof AustinDay a ? new WeatherView(a.highF(), a.lowF(), a.live()) : null;
+        WeatherView weather = found instanceof AustinDay a ? new WeatherView(a.highF(), a.lowF(), a.live(), a.temperatures()) : null;
         return new DayView(found.id(), weather, Day.STEP_MINUTES, found.limitMw(), found.forecast(),
                 found.groups().stream().map(GroupView::of).toList(), advisor.recommend(found).orElse(null));
     }

@@ -106,7 +106,8 @@ class ApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("2023-08-17"))
                 .andExpect(jsonPath("$.weather.highF").value(90.0))
-                .andExpect(jsonPath("$.weather.live").value(false));
+                .andExpect(jsonPath("$.weather.live").value(false))
+                .andExpect(jsonPath("$.weather.temperatures", hasSize(288)));
 
         send("/api/events?day=2023-08-17", plan(ALL_GROUPS, 990, 1185, 60))
                 .andExpect(status().isCreated())

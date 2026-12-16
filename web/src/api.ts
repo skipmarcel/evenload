@@ -4,8 +4,8 @@ export type Plan = { groupIds: string[]; startMinute: number; endMinute: number;
 
 export type Group = { id: string; name: string; devices: number; responding: number; reductionMw: number };
 
-/** Austin's weather, on days that have it. live means it's today's forecast. */
-export type Weather = { highF: number; lowF: number; live: boolean };
+/** Austin's weather, on days that have it. live means it's today's forecast. temperatures match forecast, step for step. */
+export type Weather = { highF: number; lowF: number; live: boolean; temperatures: number[] };
 
 /** id is "demo" or a date such as 2023-08-17. */
 export type Day = {

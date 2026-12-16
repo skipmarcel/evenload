@@ -8,10 +8,11 @@ import java.util.List;
 /**
  * A day with Austin's real weather. The demand is still an estimate for a made-up utility: see DemandModel.
  *
- * @param live true for today's forecast, false for a day that has already happened
+ * @param live         true for today's forecast, false for a day that has already happened
+ * @param temperatures in °F, one for each 5-minute step
  */
-public record AustinDay(LocalDate date, boolean live, double highF, double lowF, double limitMw, List<DeviceGroup> groups,
-                        double[] forecast) implements GridDay {
+public record AustinDay(LocalDate date, boolean live, double highF, double lowF, double[] temperatures, double limitMw,
+                        List<DeviceGroup> groups, double[] forecast) implements GridDay {
 
     @Override
     public String id() {
