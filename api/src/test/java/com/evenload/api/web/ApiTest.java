@@ -126,6 +126,13 @@ class ApiTest {
         mvc.perform(get("/api/day?day=tuesday")).andExpect(status().isBadRequest());
     }
 
+    @Test
+    @DisplayName("a returning browser always gets the current screen, never \"nothing has changed\"")
+    void freshScreenAfterADeploy() throws Exception {
+        mvc.perform(get("/index.html").header("If-Modified-Since", "Fri, 01 Jan 2100 00:00:00 GMT"))
+                .andExpect(status().isOk());
+    }
+
     private ResultActions send(String path, String json) throws Exception {
         return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(json));
     }
